@@ -76,7 +76,7 @@ def parse_framsat_telemetry(payload_bytes: bytes):
         " ──+──────────+──────────────────────────────────+─────────────────────────────"
     )
 
-    sample_fmt = ">BHHHHBBBBBHI"
+    sample_fmt = ">BhhhhbbBBBHI"
     for i in range(min(num_samples, 9)):
       chunk = raw_sensors[i * 20 : (i + 1) * 20]
       if len(chunk) == 20:
