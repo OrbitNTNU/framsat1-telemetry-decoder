@@ -101,6 +101,17 @@ def parse_framsat_telemetry(payload_bytes: bytes):
 
 def parse_framsat_frame(frame_bytes: bytes):
   """Parses a received frame (handles direct HDLC and AX.25 UI encapsulation)."""
+  # Strip KISS TNC framing encapsulation (e.g., from Direwolf or SoundModem)
+  if frame_bytes.startswith(b"\xc0\x00"):
+    frame_bytes = frame_bytes[2:]
+  elif frame_bytes.startswith(b"\xc0"):
+    frame_bytes = frame_bytes[1:]
+
+  if frame_bytes.endswith(b"\xc0"):
+    frame_bytes = frame_bytes[:-1]
+
+  # Unescape KISS transpositions (0xDB 0xDC -> 0xC0, 0xDB 0xDD -> 0xDB)
+  frame_bytes = frame_bytes.replace(b"\xdb\xdc", b"\xc0").replace(b"\xdb\xdd", b"\xdb")
   if len(frame_bytes) < 5:
     print("[-] Frame rejected: Length is less than 5 bytes.")
     return
