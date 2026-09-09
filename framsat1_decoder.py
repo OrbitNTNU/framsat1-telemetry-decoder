@@ -48,11 +48,7 @@ def parse_framsat_telemetry(payload_bytes: bytes):
   print(f"   Satellite Uptime:      {uptime} s ({uptime_hrs:.2f} hours)")
 
   # Strip the trailing 4-byte CRC-32 trailer from the frame if present
-  raw_sensors = (
-      payload_bytes[hdr_size:-4]
-      if len(payload_bytes) >= hdr_size + 4
-      else payload_bytes[hdr_size:]
-  )
+  raw_sensors = payload_bytes[hdr_size : hdr_size + 180]
 
   # Check if in LEOP mode and sensor array is unpopulated (zero-padding)
   if bcn_type == 2 and all(b == 0 for b in raw_sensors):
@@ -66,37 +62,18 @@ def parse_framsat_telemetry(payload_bytes: bytes):
   # In Nominal Mode (or populated LEOP), unpack 20-byte sensor samples
   num_samples = len(raw_sensors) // 20
   if num_samples > 0:
-    print(f"\n   ─── [ Attitude Sensors: {num_samples}x Samples ] ───")
-    print(
-        "   # | Time (s) | Sun Sensor GSS (a, b, c, d)      | Earth Sensor ESS"
-        " (x, y, illum)"
-    )
-    print(
-        "  "
-        " ──+──────────+──────────────────────────────────+─────────────────────────────"
-    )
+      print(f"\n   ─── [ Attitude Sensors: {num_samples}x Samples ] ───")
+      print("   # | Time (s) | Sun Sensor GSS (a, b, c, d)            | Earth Sensor ESS (x, y, illum)")
+      print("  ───+──────────+────────────────────────────────────────+─────────────────────────────")
 
-    sample_fmt = ">BhhhhbbBBBHI"
-    for i in range(min(num_samples, 9)):
-      chunk = raw_sensors[i * 20 : (i + 1) * 20]
-      if len(chunk) == 20:
-        (
-            s_id,
-            g_a,
-            g_b,
-            g_c,
-            g_d,
-            e_x,
-            e_y,
-            i1,
-            i2,
-            i3,
-            s_size,
-            s_time,
-        ) = struct.unpack(sample_fmt, chunk)
-        gss_str = f"{g_a:4d}, {g_b:4d}, {g_c:4d}, {g_d:4d}"
-        ess_str = f"X={e_x:3d}, Y={e_y:3d}, Illum=[{i1},{i2},{i3}]"
-        print(f"   {i+1:1d} | {s_time:<8d} | {gss_str:<32s} | {ess_str}")
+      sample_fmt = ">BHHHHBBBBBHI"
+      for i in range(min(num_samples, 9)):
+          chunk = raw_sensors[i * 20 : (i + 1) * 20]
+          if len(chunk) == 20:
+              s_id, g_a, g_b, g_c, g_d, e_x, e_y, i1, i2, i3, s_size, s_time = struct.unpack(sample_fmt, chunk)
+              gss_str = f"{g_a:5d}, {g_b:5d}, {g_c:5d}, {g_d:5d}"
+              ess_str = f"X={e_x:3d}, Y={e_y:3d}, Illum=[{i1},{i2},{i3}]"
+              print(f"   {i+1:1d} | {s_time:<8d} | {gss_str:<38s} | {ess_str}")
 
 
 def parse_framsat_frame(frame_bytes: bytes):
